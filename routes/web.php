@@ -8,6 +8,7 @@ use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PadronController;
 use App\Http\Controllers\PsicologoAgendaController;
 use App\Http\Controllers\ReporteCasoController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\UsuarioAdminController;
 use App\Http\Controllers\UsuarioCitaController;
 use App\Models\Cita;
@@ -22,7 +23,6 @@ Route::get('/', function () {
     return view('inicio');
 })->name('inicio');
 
-// Reporte / Derivación de Casos (Público para familiares, y también usable por estudiantes/docentes logueados)
 Route::get('/reportar-caso', [ReporteCasoController::class, 'create'])->name('casos.create');
 Route::post('/reportar-caso', [ReporteCasoController::class, 'store'])
     ->middleware('throttle:15,1')
@@ -52,11 +52,18 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicologo.')->group(function () {
     Route::get('/panel', function () {
+        $listaCitasHoy = Cita::with('paciente')
+            ->whereDate('fecha', today())
+            ->whereNotIn('estado', ['cancelada', 'reprogramada'])
+            ->orderBy('hora_inicio')
+            ->get();
+
         return view('psicologo.panel', [
             'totalPadron' => PadronInstitucional::count(),
             'totalPacientes' => Paciente::count(),
-            'citasHoy' => Cita::whereDate('fecha', today())->whereNotIn('estado', ['cancelada', 'reprogramada'])->count(),
+            'citasHoy' => $listaCitasHoy->count(),
             'casosPendientes' => ReporteCaso::where('estado', 'pendiente')->count(),
+            'listaCitasHoy' => $listaCitasHoy,
         ]);
     })->name('panel');
 
@@ -88,15 +95,19 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
     Route::put('/grupales/{actividad}', [ActividadGrupalController::class, 'update'])->name('grupales.update');
     Route::delete('/grupales/{actividad}', [ActividadGrupalController::class, 'destroy'])->name('grupales.destroy');
 
-    // Bandeja de Casos Reportados
     Route::get('/casos', [ReporteCasoController::class, 'indexPsicologo'])->name('casos.index');
     Route::put('/casos/{reporte}', [ReporteCasoController::class, 'actualizarPsicologo'])->name('casos.update');
 
-    // Gestión de Usuarios (HU-02)
     Route::get('/usuarios', [UsuarioAdminController::class, 'index'])->name('usuarios.index');
     Route::put('/usuarios/{user}/toggle-activo', [UsuarioAdminController::class, 'toggleActivo'])->name('usuarios.toggle');
     Route::put('/usuarios/{user}/rol', [UsuarioAdminController::class, 'cambiarRol'])->name('usuarios.rol');
     Route::put('/usuarios/{user}/clave', [UsuarioAdminController::class, 'resetPassword'])->name('usuarios.clave');
+
+    // Módulo Reportes PDF/CSV y Auditoría
+    Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
+    Route::get('/reportes/pdf', [ReporteController::class, 'exportarPdf'])->name('reportes.pdf');
+    Route::get('/reportes/csv', [ReporteController::class, 'exportarCsv'])->name('reportes.csv');
+    Route::get('/auditoria', [ReporteController::class, 'auditoria'])->name('auditoria');
 });
 
 Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {

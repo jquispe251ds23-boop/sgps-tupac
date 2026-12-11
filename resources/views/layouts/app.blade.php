@@ -87,7 +87,10 @@
                                 class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.usuarios.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Usuarios
                             </a>
-                            <a href="#" class="px-2.5 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportes</a>
+                            <a href="{{ route('psicologo.reportes.index') }}"
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.reportes.*') || request()->routeIs('psicologo.auditoria') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Reportes
+                            </a>
                         @else
                             <a href="{{ route('panel.usuario') }}"
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('panel.usuario') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
@@ -108,7 +111,7 @@
                         @endif
 
                         <div class="ml-2 pl-2 border-l border-red-700 flex items-center gap-2">
-                            <span class="text-xs text-red-100 max-w-[140px] truncate">{{ auth()->user()->name }}</span>
+                            <span class="text-xs text-red-100 max-w-[130px] truncate">{{ auth()->user()->name }}</span>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit"
@@ -167,6 +170,10 @@
                         class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Casos Reportados</a>
                     <a href="{{ route('psicologo.usuarios.index') }}"
                         class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Usuarios</a>
+                    <a href="{{ route('psicologo.reportes.index') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Reportes PDF/CSV</a>
+                    <a href="{{ route('psicologo.auditoria') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Auditoría</a>
                 @else
                     <a href="{{ route('panel.usuario') }}" class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Mi
                         Panel</a>
