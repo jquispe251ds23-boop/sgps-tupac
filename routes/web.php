@@ -1,18 +1,18 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PacienteController;
+use App\Http\Controllers\PadronController;
 use App\Models\Cita;
 use App\Models\Paciente;
 use App\Models\PadronInstitucional;
 use App\Models\ReporteCaso;
 use Illuminate\Support\Facades\Route;
 
-// Ruta pública principal
 Route::get('/', function () {
     return view('inicio');
 })->name('inicio');
 
-// Rutas solo para invitados (no logueados)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'mostrarLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
@@ -22,12 +22,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/registro/buscar-dni/{dni}', [AuthController::class, 'buscarDniPadron'])->name('registro.buscar_dni');
 });
 
-// Cerrar sesión (cualquier usuario autenticado)
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Rutas exclusivas del Psicólogo (Administrador total)
 Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicologo.')->group(function () {
     Route::get('/panel', function () {
         return view('psicologo.panel', [
@@ -37,9 +35,17 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
             'casosPendientes' => ReporteCaso::where('estado', 'pendiente')->count(),
         ]);
     })->name('panel');
+
+    // Módulo Padrón CSV
+    Route::get('/padron', [PadronController::class, 'index'])->name('padron.index');
+    Route::post('/padron/importar', [PadronController::class, 'importarCsv'])->name('padron.importar');
+    Route::get('/padron/plantilla', [PadronController::class, 'descargarPlantilla'])->name('padron.plantilla');
+    Route::get('/padron/buscar-dni/{dni}', [PadronController::class, 'buscarPorDni'])->name('padron.buscar_dni');
+
+    // Módulo Pacientes CRUD
+    Route::resource('pacientes', PacienteController::class)->except(['show']);
 });
 
-// Rutas exclusivas de Estudiantes y Docentes
 Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {
     Route::get('/mi-panel', function () {
         return view('usuario.panel', [

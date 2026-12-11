@@ -22,7 +22,6 @@
     <header x-data="{ menuAbierto: false }" class="bg-red-800 text-white shadow-md sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
-                <!-- Logo / Nombre -->
                 <a href="{{ route('inicio') }}" class="flex items-center gap-3">
                     <div
                         class="w-9 h-9 rounded-lg bg-white text-red-800 font-extrabold flex items-center justify-center text-sm shadow">
@@ -34,16 +33,13 @@
                     </div>
                 </a>
 
-                <!-- Menú Escritorio -->
                 <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
                     @guest
                         <a href="{{ route('inicio') }}"
                             class="px-3 py-2 rounded-lg {{ request()->routeIs('inicio') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                             Inicio
                         </a>
-                        <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">
-                            Reportar Caso
-                        </a>
+                        <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportar Caso</a>
                         <a href="{{ route('registro') }}"
                             class="px-3 py-2 rounded-lg {{ request()->routeIs('registro') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                             Registrarse
@@ -58,11 +54,17 @@
                         @if(auth()->user()->esPsicologo())
                             <a href="{{ route('psicologo.panel') }}"
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.panel') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
-                                Panel Psicólogo
+                                Panel
+                            </a>
+                            <a href="{{ route('psicologo.pacientes.index') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.pacientes.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Pacientes
+                            </a>
+                            <a href="{{ route('psicologo.padron.index') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.padron.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Padrón CSV
                             </a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Agenda</a>
-                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Padrón y
-                                Pacientes</a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Casos</a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportes</a>
                         @else
@@ -92,7 +94,6 @@
                     @endauth
                 </nav>
 
-                <!-- Botón Hamburguesa Móvil -->
                 <button @click="menuAbierto = !menuAbierto" type="button"
                     class="md:hidden p-2 rounded-lg text-red-100 hover:bg-red-700 focus:outline-none"
                     aria-label="Abrir menú">
@@ -106,7 +107,6 @@
             </div>
         </div>
 
-        <!-- Menú Móvil -->
         <nav x-show="menuAbierto" x-cloak x-transition
             class="md:hidden bg-red-900 border-t border-red-700 px-4 py-3 space-y-1 text-sm">
             @guest
@@ -125,9 +125,11 @@
                 </div>
                 @if(auth()->user()->esPsicologo())
                     <a href="{{ route('psicologo.panel') }}"
-                        class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Panel Psicólogo</a>
-                    <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Agenda</a>
-                    <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Padrón y Pacientes</a>
+                        class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Panel</a>
+                    <a href="{{ route('psicologo.pacientes.index') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Pacientes</a>
+                    <a href="{{ route('psicologo.padron.index') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Padrón CSV</a>
                 @else
                     <a href="{{ route('panel.usuario') }}" class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Mi
                         Panel</a>
@@ -146,7 +148,6 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Alertas Flash Globales -->
         @if(session('exito'))
             <div
                 class="mb-6 bg-emerald-50 border border-emerald-300 text-emerald-800 px-4 py-3 rounded-xl text-sm font-medium">
