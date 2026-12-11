@@ -33,13 +33,16 @@
                     </div>
                 </a>
 
-                <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+                <nav class="hidden lg:flex items-center gap-1 text-xs xl:text-sm font-medium">
                     @guest
                         <a href="{{ route('inicio') }}"
                             class="px-3 py-2 rounded-lg {{ request()->routeIs('inicio') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                             Inicio
                         </a>
-                        <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportar Caso</a>
+                        <a href="{{ route('casos.create') }}"
+                            class="px-3 py-2 rounded-lg {{ request()->routeIs('casos.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                            Reportar Caso
+                        </a>
                         <a href="{{ route('registro') }}"
                             class="px-3 py-2 rounded-lg {{ request()->routeIs('registro') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                             Registrarse
@@ -53,31 +56,38 @@
                     @auth
                         @if(auth()->user()->esPsicologo())
                             <a href="{{ route('psicologo.panel') }}"
-                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.panel') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.panel') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Panel
                             </a>
                             <a href="{{ route('psicologo.agenda.index') }}"
-                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.agenda.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.agenda.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Agenda
                             </a>
                             <a href="{{ route('psicologo.pacientes.index') }}"
-                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.pacientes.*') || request()->routeIs('psicologo.fichas.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.pacientes.*') || request()->routeIs('psicologo.fichas.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Pacientes
                             </a>
                             <a href="{{ route('psicologo.padron.index') }}"
-                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.padron.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.padron.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Padrón
                             </a>
                             <a href="{{ route('psicologo.disponibilidad.index') }}"
-                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.disponibilidad.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.disponibilidad.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Horarios
                             </a>
                             <a href="{{ route('psicologo.grupales.index') }}"
-                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.grupales.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.grupales.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Grupales
                             </a>
-                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Casos</a>
-                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportes</a>
+                            <a href="{{ route('psicologo.casos.index') }}"
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.casos.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Casos
+                            </a>
+                            <a href="{{ route('psicologo.usuarios.index') }}"
+                                class="px-2.5 py-2 rounded-lg {{ request()->routeIs('psicologo.usuarios.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Usuarios
+                            </a>
+                            <a href="#" class="px-2.5 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportes</a>
                         @else
                             <a href="{{ route('panel.usuario') }}"
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('panel.usuario') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
@@ -91,19 +101,18 @@
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('citas.mias') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Mis Citas
                             </a>
-                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportar Caso</a>
+                            <a href="{{ route('casos.create') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('casos.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Reportar Caso
+                            </a>
                         @endif
 
-                        <div class="ml-3 pl-3 border-l border-red-700 flex items-center gap-3">
-                            <span class="text-xs text-red-100">
-                                {{ auth()->user()->name }}
-                                <span
-                                    class="uppercase bg-red-950/60 px-1.5 py-0.5 rounded text-[10px] ml-1">{{ auth()->user()->rol }}</span>
-                            </span>
+                        <div class="ml-2 pl-2 border-l border-red-700 flex items-center gap-2">
+                            <span class="text-xs text-red-100 max-w-[140px] truncate">{{ auth()->user()->name }}</span>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit"
-                                    class="px-3 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-950 text-white text-xs font-semibold transition">
+                                    class="px-2.5 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-950 text-white text-xs font-semibold transition">
                                     Salir
                                 </button>
                             </form>
@@ -112,7 +121,7 @@
                 </nav>
 
                 <button @click="menuAbierto = !menuAbierto" type="button"
-                    class="md:hidden p-2 rounded-lg text-red-100 hover:bg-red-700 focus:outline-none"
+                    class="lg:hidden p-2 rounded-lg text-red-100 hover:bg-red-700 focus:outline-none"
                     aria-label="Abrir menú">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path x-show="!menuAbierto" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -125,10 +134,11 @@
         </div>
 
         <nav x-show="menuAbierto" x-cloak x-transition
-            class="md:hidden bg-red-900 border-t border-red-700 px-4 py-3 space-y-1 text-sm">
+            class="lg:hidden bg-red-900 border-t border-red-700 px-4 py-3 space-y-1 text-sm">
             @guest
                 <a href="{{ route('inicio') }}" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Inicio</a>
-                <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Reportar Caso</a>
+                <a href="{{ route('casos.create') }}"
+                    class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Reportar Caso</a>
                 <a href="{{ route('registro') }}"
                     class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Registrarse</a>
                 <a href="{{ route('login') }}"
@@ -153,6 +163,10 @@
                         class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Horarios</a>
                     <a href="{{ route('psicologo.grupales.index') }}"
                         class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Grupales</a>
+                    <a href="{{ route('psicologo.casos.index') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Casos Reportados</a>
+                    <a href="{{ route('psicologo.usuarios.index') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Usuarios</a>
                 @else
                     <a href="{{ route('panel.usuario') }}" class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Mi
                         Panel</a>
@@ -160,6 +174,8 @@
                         class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Agendar Cita</a>
                     <a href="{{ route('citas.mias') }}" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Mis
                         Citas</a>
+                    <a href="{{ route('casos.create') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Reportar Caso</a>
                 @endif
                 <form method="POST" action="{{ route('logout') }}" class="pt-2">
                     @csrf

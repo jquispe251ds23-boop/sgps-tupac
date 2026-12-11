@@ -5,7 +5,6 @@
 @section('contenido')
     <div class="space-y-8">
 
-        <!-- Banner Principal -->
         <section
             class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div class="space-y-2 max-w-2xl">
@@ -22,18 +21,39 @@
                 </p>
             </div>
             <div class="flex flex-wrap gap-3 w-full md:w-auto">
-                <a href="#"
-                    class="flex-1 md:flex-none text-center bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
-                    Agendar Cita
-                </a>
-                <a href="#"
-                    class="flex-1 md:flex-none text-center bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
-                    Reportar Caso
-                </a>
+                @auth
+                    @if(auth()->user()->esPsicologo())
+                        <a href="{{ route('psicologo.agenda.index') }}"
+                            class="flex-1 md:flex-none text-center bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
+                            Ver Agenda del Día
+                        </a>
+                        <a href="{{ route('psicologo.casos.index') }}"
+                            class="flex-1 md:flex-none text-center bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
+                            Casos Reportados
+                        </a>
+                    @else
+                        <a href="{{ route('citas.reservar') }}"
+                            class="flex-1 md:flex-none text-center bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
+                            Agendar Cita
+                        </a>
+                        <a href="{{ route('casos.create') }}"
+                            class="flex-1 md:flex-none text-center bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
+                            Reportar Caso
+                        </a>
+                    @endif
+                @else
+                    <a href="{{ route('login') }}"
+                        class="flex-1 md:flex-none text-center bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
+                        Agendar Cita
+                    </a>
+                    <a href="{{ route('casos.create') }}"
+                        class="flex-1 md:flex-none text-center bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
+                        Reportar Caso
+                    </a>
+                @endauth
             </div>
         </section>
 
-        <!-- Comprobación Técnica de Fase 0 (Entorno + PostgreSQL) -->
         <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 uppercase">Framework Backend</p>
@@ -52,11 +72,10 @@
             <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 uppercase">Zona Horaria y Seguridad</p>
                 <p class="text-lg font-bold text-slate-900 mt-1">{{ config('app.timezone') }}</p>
-                <p class="text-xs text-emerald-600 mt-1 font-medium">● Cifrado AES-256 listo (APP_KEY)</p>
+                <p class="text-xs text-emerald-600 mt-1 font-medium">● Cifrado AES-256 activo</p>
             </div>
         </section>
 
-        <!-- Información de Perfiles y Horarios (Reglas de Negocio) -->
         <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-2">
                 <h2 class="font-bold text-slate-900">Estudiantes (Carrera y CBT)</h2>

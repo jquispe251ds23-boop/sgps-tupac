@@ -7,6 +7,8 @@ use App\Http\Controllers\FichaClinicaController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PadronController;
 use App\Http\Controllers\PsicologoAgendaController;
+use App\Http\Controllers\ReporteCasoController;
+use App\Http\Controllers\UsuarioAdminController;
 use App\Http\Controllers\UsuarioCitaController;
 use App\Models\Cita;
 use App\Models\NotificacionSistema;
@@ -19,6 +21,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('inicio');
 })->name('inicio');
+
+// Reporte / Derivación de Casos (Público para familiares, y también usable por estudiantes/docentes logueados)
+Route::get('/reportar-caso', [ReporteCasoController::class, 'create'])->name('casos.create');
+Route::post('/reportar-caso', [ReporteCasoController::class, 'store'])
+    ->middleware('throttle:15,1')
+    ->name('casos.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'mostrarLogin'])->name('login');
@@ -75,11 +83,20 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
     Route::post('/fichas/{paciente}/sesiones', [FichaClinicaController::class, 'guardarSesion'])->name('fichas.sesion.store');
     Route::delete('/sesiones/{sesion}', [FichaClinicaController::class, 'eliminarSesion'])->name('fichas.sesion.destroy');
 
-    // Módulo Bitácora de Actividades Grupales
     Route::get('/grupales', [ActividadGrupalController::class, 'index'])->name('grupales.index');
     Route::post('/grupales', [ActividadGrupalController::class, 'store'])->name('grupales.store');
     Route::put('/grupales/{actividad}', [ActividadGrupalController::class, 'update'])->name('grupales.update');
     Route::delete('/grupales/{actividad}', [ActividadGrupalController::class, 'destroy'])->name('grupales.destroy');
+
+    // Bandeja de Casos Reportados
+    Route::get('/casos', [ReporteCasoController::class, 'indexPsicologo'])->name('casos.index');
+    Route::put('/casos/{reporte}', [ReporteCasoController::class, 'actualizarPsicologo'])->name('casos.update');
+
+    // Gestión de Usuarios (HU-02)
+    Route::get('/usuarios', [UsuarioAdminController::class, 'index'])->name('usuarios.index');
+    Route::put('/usuarios/{user}/toggle-activo', [UsuarioAdminController::class, 'toggleActivo'])->name('usuarios.toggle');
+    Route::put('/usuarios/{user}/rol', [UsuarioAdminController::class, 'cambiarRol'])->name('usuarios.rol');
+    Route::put('/usuarios/{user}/clave', [UsuarioAdminController::class, 'resetPassword'])->name('usuarios.clave');
 });
 
 Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {
