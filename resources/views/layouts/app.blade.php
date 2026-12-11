@@ -64,6 +64,10 @@
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.padron.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Padrón CSV
                             </a>
+                            <a href="{{ route('psicologo.disponibilidad.index') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.disponibilidad.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Horarios
+                            </a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Agenda</a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Casos</a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportes</a>
@@ -130,6 +134,8 @@
                         class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Pacientes</a>
                     <a href="{{ route('psicologo.padron.index') }}"
                         class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Padrón CSV</a>
+                    <a href="{{ route('psicologo.disponibilidad.index') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Horarios</a>
                 @else
                     <a href="{{ route('panel.usuario') }}" class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Mi
                         Panel</a>

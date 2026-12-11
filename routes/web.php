@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PadronController;
 use App\Models\Cita;
@@ -44,6 +45,12 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
 
     // Módulo Pacientes CRUD
     Route::resource('pacientes', PacienteController::class)->except(['show']);
+
+    // Módulo Disponibilidad Horaria y Excepciones
+    Route::get('/disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
+    Route::post('/disponibilidad', [DisponibilidadController::class, 'actualizar'])->name('disponibilidad.actualizar');
+    Route::post('/disponibilidad/excepciones', [DisponibilidadController::class, 'guardarExcepcion'])->name('disponibilidad.excepciones.store');
+    Route::delete('/disponibilidad/excepciones/{excepcion}', [DisponibilidadController::class, 'eliminarExcepcion'])->name('disponibilidad.excepciones.destroy');
 });
 
 Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {
