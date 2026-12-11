@@ -56,6 +56,10 @@
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.panel') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Panel
                             </a>
+                            <a href="{{ route('psicologo.agenda.index') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.agenda.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Agenda
+                            </a>
                             <a href="{{ route('psicologo.pacientes.index') }}"
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.pacientes.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Pacientes
@@ -68,7 +72,6 @@
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.disponibilidad.*') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Horarios
                             </a>
-                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Agenda</a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Casos</a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportes</a>
                         @else
@@ -136,6 +139,8 @@
                 @if(auth()->user()->esPsicologo())
                     <a href="{{ route('psicologo.panel') }}"
                         class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Panel</a>
+                    <a href="{{ route('psicologo.agenda.index') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Agenda</a>
                     <a href="{{ route('psicologo.pacientes.index') }}"
                         class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Pacientes</a>
                     <a href="{{ route('psicologo.padron.index') }}"

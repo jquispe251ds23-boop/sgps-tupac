@@ -30,6 +30,40 @@
             @endif
         </div>
 
+        <!-- Alertas / Notificaciones Internas (RF-05) -->
+        @if($notificaciones->isNotEmpty())
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-bold text-slate-900 text-sm">
+                        Mis Notificaciones
+                        @if($noLeidasCount > 0)
+                            <span class="ml-1 bg-red-600 text-white text-xs px-2 py-0.5 rounded-full">{{ $noLeidasCount }}
+                                nuevas</span>
+                        @endif
+                    </h2>
+                    @if($noLeidasCount > 0)
+                        <form method="POST" action="{{ route('notificaciones.leer') }}">
+                            @csrf
+                            <button type="submit" class="text-xs font-semibold text-red-700 hover:underline">Marcar como
+                                leídas</button>
+                        </form>
+                    @endif
+                </div>
+                <div class="space-y-2">
+                    @foreach($notificaciones as $n)
+                        <div
+                            class="p-3 rounded-xl text-xs {{ $n->leida ? 'bg-slate-50 text-slate-500' : 'bg-amber-50 border border-amber-200 text-slate-800' }}">
+                            <div class="flex justify-between gap-2">
+                                <strong class="block">{{ $n->titulo }}</strong>
+                                <span class="opacity-75">{{ $n->created_at->diffForHumans() }}</span>
+                            </div>
+                            <p class="mt-0.5">{{ $n->mensaje }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         @if($proximaCita)
             <div
                 class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

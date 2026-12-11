@@ -4,11 +4,14 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PadronController;
+use App\Http\Controllers\PsicologoAgendaController;
 use App\Http\Controllers\UsuarioCitaController;
 use App\Models\Cita;
+use App\Models\NotificacionSistema;
 use App\Models\Paciente;
 use App\Models\PadronInstitucional;
 use App\Models\ReporteCaso;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,9 +27,21 @@ Route::middleware('guest')->group(function () {
     Route::get('/registro/buscar-dni/{dni}', [AuthController::class, 'buscarDniPadron'])->name('registro.buscar_dni');
 });
 
-Route::post('/logout', [AuthController::class, 'logout'])
-    ->middleware('auth')
-    ->name('logout');
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Endpoint compartido de bloques disponibles (usado por Estudiante, Docente y Psicólogo)
+    Route::get('/citas/bloques-disponibles', [UsuarioCitaController::class, 'bloquesDisponibles'])->name('citas.bloques');
+
+    // Marcar alertas internas como leídas
+    Route::post('/notificaciones/marcar-leidas', function (Request $request) {
+        NotificacionSistema::where('user_id', $request->user()->id)
+            ->where('leida', false)
+            ->update(['leida' => true]);
+
+        return back()->with('exito', 'Notificaciones marcadas como leídas.');
+    })->name('notificaciones.leer');
+});
 
 Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicologo.')->group(function () {
     Route::get('/panel', function () {
@@ -49,11 +64,20 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
     Route::post('/disponibilidad', [DisponibilidadController::class, 'actualizar'])->name('disponibilidad.actualizar');
     Route::post('/disponibilidad/excepciones', [DisponibilidadController::class, 'guardarExcepcion'])->name('disponibilidad.excepciones.store');
     Route::delete('/disponibilidad/excepciones/{excepcion}', [DisponibilidadController::class, 'eliminarExcepcion'])->name('disponibilidad.excepciones.destroy');
+
+    // Agenda del Día del Psicólogo
+    Route::get('/agenda', [PsicologoAgendaController::class, 'index'])->name('agenda.index');
+    Route::post('/agenda', [PsicologoAgendaController::class, 'store'])->name('agenda.store');
+    Route::put('/agenda/{cita}/confirmar', [PsicologoAgendaController::class, 'confirmar'])->name('agenda.confirmar');
+    Route::put('/agenda/{cita}/no-show', [PsicologoAgendaController::class, 'marcarNoShow'])->name('agenda.noshow');
+    Route::put('/agenda/{cita}/cancelar', [PsicologoAgendaController::class, 'cancelar'])->name('agenda.cancelar');
 });
 
 Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {
     Route::get('/mi-panel', function () {
-        $paciente = auth()->user()->paciente;
+        $user = auth()->user();
+        $paciente = $user->paciente;
+
         $proximaCita = $paciente
             ? Cita::where('paciente_id', $paciente->id)
                 ->whereDate('fecha', '>=', today())
@@ -63,11 +87,19 @@ Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {
                 ->first()
             : null;
 
-        return view('usuario.panel', compact('paciente', 'proximaCita'));
+        $notificaciones = NotificacionSistema::where('user_id', $user->id)
+            ->orderByDesc('created_at')
+            ->take(5)
+            ->get();
+
+        $noLeidasCount = NotificacionSistema::where('user_id', $user->id)
+            ->where('leida', false)
+            ->count();
+
+        return view('usuario.panel', compact('paciente', 'proximaCita', 'notificaciones', 'noLeidasCount'));
     })->name('panel.usuario');
 
     Route::get('/citas/reservar', [UsuarioCitaController::class, 'reservar'])->name('citas.reservar');
-    Route::get('/citas/bloques-disponibles', [UsuarioCitaController::class, 'bloquesDisponibles'])->name('citas.bloques');
     Route::post('/citas/reservar', [UsuarioCitaController::class, 'store'])->name('citas.store');
 
     Route::get('/mis-citas', [UsuarioCitaController::class, 'index'])->name('citas.mias');
