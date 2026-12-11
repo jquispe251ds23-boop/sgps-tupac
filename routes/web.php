@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActividadGrupalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\FichaClinicaController;
@@ -69,11 +70,16 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
     Route::put('/agenda/{cita}/no-show', [PsicologoAgendaController::class, 'marcarNoShow'])->name('agenda.noshow');
     Route::put('/agenda/{cita}/cancelar', [PsicologoAgendaController::class, 'cancelar'])->name('agenda.cancelar');
 
-    // Módulo Fichas Clínicas y Sesiones Cifradas AES-256
     Route::get('/fichas/{paciente}', [FichaClinicaController::class, 'show'])->name('fichas.show');
     Route::put('/fichas/{paciente}', [FichaClinicaController::class, 'actualizarFicha'])->name('fichas.update');
     Route::post('/fichas/{paciente}/sesiones', [FichaClinicaController::class, 'guardarSesion'])->name('fichas.sesion.store');
     Route::delete('/sesiones/{sesion}', [FichaClinicaController::class, 'eliminarSesion'])->name('fichas.sesion.destroy');
+
+    // Módulo Bitácora de Actividades Grupales
+    Route::get('/grupales', [ActividadGrupalController::class, 'index'])->name('grupales.index');
+    Route::post('/grupales', [ActividadGrupalController::class, 'store'])->name('grupales.store');
+    Route::put('/grupales/{actividad}', [ActividadGrupalController::class, 'update'])->name('grupales.update');
+    Route::delete('/grupales/{actividad}', [ActividadGrupalController::class, 'destroy'])->name('grupales.destroy');
 });
 
 Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {
