@@ -1,16 +1,18 @@
 @extends('layouts.app')
 
-@section('titulo', 'Agenda del Día')
+@section('titulo', 'Agenda por Fecha')
 
 @section('contenido')
     <div class="space-y-6" x-data="agendaPsicologo()">
 
-        <!-- Encabezado y Selector de Fecha -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <!-- Encabezado y Navegación Rápida por Fecha -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">Agenda de Citas del Día</h1>
+                <h1 class="text-2xl font-bold text-slate-900">
+                    Agenda del {{ $fechaCarbon->locale('es')->translatedFormat('l d \d\e F, Y') }}
+                </h1>
                 <p class="text-sm text-slate-500">
-                    Fecha seleccionada: <strong>{{ \Carbon\Carbon::parse($fecha)->format('d/m/Y') }}</strong> ·
+                    Visualiza bloques libres, bloquea turnos puntuales de esta fecha o gestiona tus reservas ·
                     Cupos usados: <strong
                         class="{{ $citasActivasCount >= 6 ? 'text-red-700' : 'text-emerald-700' }}">{{ $citasActivasCount }}
                         / 6 sesiones</strong>
@@ -18,29 +20,55 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <form method="GET" action="{{ route('psicologo.agenda.index') }}" class="flex items-center gap-2">
-                    <input type="date" name="fecha" value="{{ $fecha }}"
+                <a href="{{ route('psicologo.agenda.index', ['fecha' => $fechaCarbon->copy()->subDay()->toDateString()]) }}"
+                    class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold px-3 py-2.5 rounded-xl hover:bg-slate-50">
+                    ← Día anterior
+                </a>
+
+                <form method="GET" action="{{ route('psicologo.agenda.index') }}" class="flex items-center gap-1.5">
+                    <input type="date" name="fecha" value="{{ $fecha }}" onchange="this.form.submit()"
                         class="px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white outline-none focus:ring-2 focus:ring-red-700">
-                    <button type="submit"
-                        class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">
-                        Ver Fecha
-                    </button>
-                    <a href="{{ route('psicologo.agenda.index') }}"
-                        class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold px-3 py-2.5 rounded-xl hover:bg-slate-50">
-                        Hoy
-                    </a>
                 </form>
 
-                <button type="button" @click="abrirModalAgendar()"
-                    class="bg-red-700 hover:bg-red-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
-                    + Agendar en Consultorio
-                </button>
+                <a href="{{ route('psicologo.agenda.index') }}"
+                    class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold px-3 py-2.5 rounded-xl hover:bg-slate-50">
+                    Hoy
+                </a>
+
+                <a href="{{ route('psicologo.agenda.index', ['fecha' => $fechaCarbon->copy()->addDay()->toDateString()]) }}"
+                    class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold px-3 py-2.5 rounded-xl hover:bg-slate-50">
+                    Día siguiente →
+                </a>
+
+                @if(!$esFechaPasada && !$excepcionDiaCompleto)
+                    <button type="button" @click="abrirModalBloquear('', 'Todo el día')"
+                        class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">
+                        Bloquear Día
+                    </button>
+                @endif
             </div>
         </div>
 
+        <!-- Aviso si todo el día está bloqueado -->
+        @if($excepcionDiaCompleto)
+            <div
+                class="bg-red-50 border border-red-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-sm text-red-900">
+                    <strong>Día completo bloqueado:</strong> {{ $excepcionDiaCompleto->motivo }}
+                </div>
+                <form method="POST" action="{{ route('psicologo.disponibilidad.excepciones.destroy', $excepcionDiaCompleto) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                        class="bg-red-700 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+                        Desbloquear Día Completo
+                    </button>
+                </form>
+            </div>
+        @endif
+
         <!-- Panel de Alertas Visuales Internas (RF-05) -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"
-            x-data="{ verAlertas: {{ $noLeidasCount > 0 ? 'true' : 'false' }} }">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm" x-data="{ verAlertas: false }">
             <div class="flex items-center justify-between">
                 <button type="button" @click="verAlertas = !verAlertas"
                     class="flex items-center gap-2 text-sm font-bold text-slate-800">
@@ -50,6 +78,8 @@
                     @else
                         <span class="bg-slate-100 text-slate-500 text-xs px-2 py-0.5 rounded-full">Al día</span>
                     @endif
+                    <span class="text-xs text-slate-400 font-normal"
+                        x-text="verAlertas ? '(ocultar)' : '(ver detalle)'"></span>
                 </button>
 
                 @if($noLeidasCount > 0)
@@ -78,123 +108,208 @@
             </div>
         </div>
 
-        <!-- Lista de Citas del Día -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                    <tr>
-                        <th class="px-5 py-3">Horario</th>
-                        <th class="px-5 py-3">Paciente</th>
-                        <th class="px-5 py-3">Modalidad / Motivo</th>
-                        <th class="px-5 py-3">Estado</th>
-                        <th class="px-5 py-3">Recordatorio</th>
-                        <th class="px-5 py-3 text-right">Gestión</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($citas as $cita)
+        <!-- PARRILLA VISUAL DE BLOQUES DEL DÍA (Libres vs Ocupados vs Bloqueados) -->
+        <div class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-900">Bloques Horarios de la Fecha (40 min)</h2>
+                <a href="{{ route('psicologo.disponibilidad.index') }}"
+                    class="text-xs font-semibold text-red-700 hover:underline">
+                    Configurar Plantilla Semanal →
+                </a>
+            </div>
+
+            @if(empty($bloquesDelDia))
+                <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
+                    No hay bloques configurados para este día (Sábado/Domingo o día desactivado en plantilla semanal).
+                </div>
+            @else
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @foreach($bloquesDelDia as $bloque)
                         @php
-                            $badge = match ($cita->estado) {
-                                'reservada' => 'bg-amber-100 text-amber-800',
-                                'confirmada' => 'bg-emerald-100 text-emerald-800',
-                                'atendida' => 'bg-blue-100 text-blue-800',
-                                'no_show' => 'bg-red-100 text-red-800',
-                                'cancelada', 'reprogramada' => 'bg-slate-200 text-slate-600',
-                                default => 'bg-slate-100 text-slate-700',
-                            };
-                            $mensajeWsp = "Hola {$cita->paciente->nombres}, te recordamos tu cita en el Área de Psicología del IESTP Túpac Amaru el día {$cita->fecha->format('d/m/Y')} a las " . substr($cita->hora_inicio, 0, 5) . " (Modalidad: {$cita->modalidad}).";
+                            $estado = $bloque['estado_bloque'];
+                            $cita = $bloque['cita'];
+                            $exc = $bloque['excepcion'];
                         @endphp
-                        <tr class="hover:bg-slate-50">
-                            <td class="px-5 py-3.5 font-bold text-slate-900 whitespace-nowrap">
-                                {{ substr($cita->hora_inicio, 0, 5) }} - {{ substr($cita->hora_fin, 0, 5) }}
-                            </td>
-                            <td class="px-5 py-3.5">
-                                <div class="font-semibold text-slate-900">{{ $cita->paciente->nombre_completo }}</div>
-                                <div class="text-xs text-slate-500">
-                                    DNI: {{ $cita->paciente->dni }} ·
-                                    {{ str_replace('_', ' ', $cita->paciente->tipo_paciente) }}
+
+                        @if($estado === 'libre')
+                            <!-- BLOQUE DISPONIBLE -->
+                            <div
+                                class="bg-emerald-50/70 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <span class="text-lg font-extrabold text-emerald-950">{{ $bloque['etiqueta'] }}</span>
+                                        <span class="block text-xs font-semibold text-emerald-700">● Disponible (40 min)</span>
+                                    </div>
+                                    <span
+                                        class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase">Libre</span>
                                 </div>
-                            </td>
-                            <td class="px-5 py-3.5">
-                                <span
-                                    class="px-2 py-0.5 rounded text-xs font-medium {{ $cita->modalidad === 'virtual' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700' }}">
-                                    {{ ucfirst($cita->modalidad) }}
-                                </span>
-                                @if($cita->motivo_consulta)
-                                    <p class="text-xs text-slate-500 mt-1">{{ $cita->motivo_consulta }}</p>
-                                @endif
-                                @if($cita->enlace_virtual)
-                                    <a href="{{ $cita->enlace_virtual }}" target="_blank" rel="noopener"
-                                        class="text-xs text-indigo-700 underline block mt-0.5">Enlace virtual</a>
-                                @endif
-                            </td>
-                            <td class="px-5 py-3.5">
-                                <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase {{ $badge }}">
-                                    {{ str_replace('_', ' ', $cita->estado) }}
-                                </span>
-                            </td>
-                            <td class="px-5 py-3.5 whitespace-nowrap">
-                                @if($cita->paciente->celular && in_array($cita->estado, ['reservada', 'confirmada'], true))
-                                    <a href="https://wa.me/51{{ $cita->paciente->celular }}?text={{ urlencode($mensajeWsp) }}"
-                                        target="_blank" rel="noopener"
-                                        class="inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold">
-                                        Enviar WhatsApp
-                                    </a>
-                                @else
-                                    <span class="text-xs text-slate-400">—</span>
-                                @endif
-                            </td>
-                            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-                                @if($cita->estado === 'reservada')
-                                    <button type="button"
-                                        @click="abrirModalConfirmar({{ $cita->id }}, '{{ $cita->modalidad }}', '{{ $cita->enlace_virtual }}')"
-                                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg">
-                                        Confirmar
+
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <button type="button" @click="abrirModalAgendar('{{ $bloque['hora_inicio'] }}')"
+                                        class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold py-2 px-3 rounded-xl transition">
+                                        + Agendar aquí
                                     </button>
-                                @endif
+                                    <button type="button"
+                                        @click="abrirModalBloquear('{{ $bloque['hora_inicio'] }}', '{{ $bloque['etiqueta'] }}')"
+                                        class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold py-2 px-3 rounded-xl transition">
+                                        Bloquear turno
+                                    </button>
+                                </div>
+                            </div>
 
-                                @if($cita->estado === 'confirmada')
-                                    <a href="{{ route('psicologo.fichas.show', ['paciente' => $cita->paciente_id, 'cita_id' => $cita->id]) }}"
-                                        class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg">
-                                        Atender (Ficha)
-                                    </a>
-                                @endif
+                        @elseif($estado === 'ocupado' && $cita)
+                            <!-- BLOQUE CON CITA ACTIVA -->
+                            @php
+                                $borde = match ($cita->estado) {
+                                    'reservada' => 'border-amber-300 bg-amber-50/40',
+                                    'confirmada' => 'border-blue-300 bg-blue-50/40',
+                                    'atendida' => 'border-slate-300 bg-white',
+                                    'no_show' => 'border-red-300 bg-red-50/40',
+                                    default => 'border-slate-200 bg-white',
+                                };
+                                $badge = match ($cita->estado) {
+                                    'reservada' => 'bg-amber-100 text-amber-800',
+                                    'confirmada' => 'bg-emerald-100 text-emerald-800',
+                                    'atendida' => 'bg-blue-100 text-blue-800',
+                                    'no_show' => 'bg-red-100 text-red-800',
+                                    default => 'bg-slate-100 text-slate-700',
+                                };
+                                $mensajeWsp = "Hola {$cita->paciente->nombres}, te recordamos tu cita en el Área de Psicología del IESTP Túpac Amaru el día {$cita->fecha->format('d/m/Y')} a las " . substr($cita->hora_inicio, 0, 5) . " (Modalidad: {$cita->modalidad}).";
+                            @endphp
+                            <div class="border-2 {{ $borde }} rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-sm">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="text-lg font-extrabold text-slate-900">{{ $bloque['etiqueta'] }}</span>
+                                        <p class="font-bold text-sm text-slate-900 mt-0.5">{{ $cita->paciente->nombre_completo }}</p>
+                                        <p class="text-xs text-slate-500">
+                                            DNI: {{ $cita->paciente->dni }} ·
+                                            {{ str_replace('_', ' ', $cita->paciente->tipo_paciente) }} ·
+                                            <strong class="text-slate-700">{{ ucfirst($cita->modalidad) }}</strong>
+                                        </p>
+                                        @if($cita->motivo_consulta)
+                                            <p class="text-xs text-slate-600 mt-1">Motivo: {{ $cita->motivo_consulta }}</p>
+                                        @endif
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase {{ $badge }}">
+                                        {{ str_replace('_', ' ', $cita->estado) }}
+                                    </span>
+                                </div>
 
-                                @if($cita->estado === 'atendida')
-                                    <a href="{{ route('psicologo.fichas.show', $cita->paciente_id) }}"
-                                        class="inline-block bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
-                                        Ver Ficha
-                                    </a>
-                                @endif
+                                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/70">
+                                    @if($cita->paciente->celular && in_array($cita->estado, ['reservada', 'confirmada'], true))
+                                        <a href="https://wa.me/51{{ $cita->paciente->celular }}?text={{ urlencode($mensajeWsp) }}"
+                                            target="_blank" rel="noopener"
+                                            class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold">
+                                            WhatsApp
+                                        </a>
+                                    @endif
 
-                                @if(in_array($cita->estado, ['reservada', 'confirmada'], true))
-                                    <form method="POST" action="{{ route('psicologo.agenda.noshow', $cita) }}" class="inline"
-                                        onsubmit="return confirm('¿Marcar inasistencia (No-Show) para este paciente?');">
+                                    @if($cita->estado === 'reservada')
+                                        <button type="button"
+                                            @click="abrirModalConfirmar({{ $cita->id }}, '{{ $cita->modalidad }}', '{{ $cita->enlace_virtual }}')"
+                                            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                                            Confirmar
+                                        </button>
+                                    @endif
+
+                                    @if($cita->estado === 'confirmada')
+                                        <a href="{{ route('psicologo.fichas.show', ['paciente' => $cita->paciente_id, 'cita_id' => $cita->id]) }}"
+                                            class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                                            Atender (Ficha)
+                                        </a>
+                                    @endif
+
+                                    @if($cita->estado === 'atendida')
+                                        <a href="{{ route('psicologo.fichas.show', $cita->paciente_id) }}"
+                                            class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                                            Ver Ficha Clínica
+                                        </a>
+                                    @endif
+
+                                    @if(in_array($cita->estado, ['reservada', 'confirmada'], true))
+                                        <form method="POST" action="{{ route('psicologo.agenda.noshow', $cita) }}" class="inline"
+                                            onsubmit="return confirm('¿Marcar inasistencia (No-Show)?');">
+                                            @csrf
+                                            @method('PUT')
+                                            <button type="submit"
+                                                class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                                                No-Show
+                                            </button>
+                                        </form>
+                                        <button type="button" @click="abrirModalCancelar({{ $cita->id }})"
+                                            class="bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                                            Cancelar
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+
+                        @elseif($estado === 'bloqueado')
+                            <!-- BLOQUE BLOQUEADO POR EXCEPCIÓN -->
+                            <div class="bg-red-50/60 border border-red-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                                <div>
+                                    <span class="text-lg font-extrabold text-red-900">{{ $bloque['etiqueta'] }}</span>
+                                    <p class="text-xs font-semibold text-red-700 mt-0.5">Bloqueado:
+                                        {{ $exc?->motivo ?? 'No disponible' }}</p>
+                                </div>
+                                @if($exc && $exc->hora_inicio)
+                                    <form method="POST" action="{{ route('psicologo.disponibilidad.excepciones.destroy', $exc) }}">
                                         @csrf
-                                        @method('PUT')
+                                        @method('DELETE')
                                         <button type="submit"
-                                            class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
-                                            No-Show
+                                            class="bg-white border border-red-300 text-red-700 hover:bg-red-100 text-xs font-semibold px-3 py-1.5 rounded-xl">
+                                            Desbloquear
                                         </button>
                                     </form>
-
-                                    <button type="button" @click="abrirModalCancelar({{ $cita->id }})"
-                                        class="bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
-                                        Cancelar
-                                    </button>
                                 @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-5 py-10 text-center text-slate-500">
-                                No hay citas registradas para la fecha {{ \Carbon\Carbon::parse($fecha)->format('d/m/Y') }}.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                            </div>
+
+                        @else
+                            <!-- BLOQUE PASADO O TOPE ALCANZADO -->
+                            <div
+                                class="bg-slate-100 border border-slate-200 rounded-2xl p-4 flex items-center justify-between opacity-70">
+                                <div>
+                                    <span class="text-lg font-bold text-slate-600">{{ $bloque['etiqueta'] }}</span>
+                                    <p class="text-xs text-slate-500">
+                                        {{ $estado === 'tope_alcanzado' ? 'Límite de 6 citas alcanzado (RN1)' : 'Horario pasado (RN03)' }}
+                                    </p>
+                                </div>
+                                <span
+                                    class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 text-xs font-bold uppercase">Cerrado</span>
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
         </div>
+
+        <!-- Historial de Canceladas / Reprogramadas del día (separado para no confundir la agenda) -->
+        @if($citasHistoricas->isNotEmpty())
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3" x-data="{ verHist: false }">
+                <button type="button" @click="verHist = !verHist"
+                    class="text-xs font-bold uppercase text-slate-600 hover:text-slate-900 flex items-center gap-2">
+                    <span>Movimientos Cancelados / Reprogramados de esta fecha ({{ $citasHistoricas->count() }})</span>
+                    <span x-text="verHist ? '▲' : '▼'"></span>
+                </button>
+
+                <div x-show="verHist" x-cloak class="divide-y divide-slate-100 text-xs pt-2">
+                    @foreach($citasHistoricas as $hist)
+                        <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-slate-600">
+                            <div>
+                                <strong class="text-slate-800">{{ substr($hist->hora_inicio, 0, 5) }} -
+                                    {{ substr($hist->hora_fin, 0, 5) }}</strong> ·
+                                {{ $hist->paciente->nombre_completo }} ({{ $hist->paciente->dni }})
+                                @if($hist->motivo_cancelacion)
+                                    <span class="text-slate-500">· {{ $hist->motivo_cancelacion }}</span>
+                                @endif
+                            </div>
+                            <span
+                                class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold uppercase">{{ $hist->estado }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <!-- MODAL: Agendar Cita Directa en Consultorio -->
         <div x-show="modalAgendar" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
@@ -287,6 +402,38 @@
             </div>
         </div>
 
+        <!-- MODAL: Bloquear Fecha o Turno Puntual -->
+        <div x-show="modalBloquear" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+            <div @click.away="modalBloquear = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+                <h2 class="text-lg font-bold text-slate-900">Bloquear Horario</h2>
+                <p class="text-xs text-slate-600">
+                    Fecha: <strong>{{ $fechaCarbon->format('d/m/Y') }}</strong> · Turno: <strong
+                        x-text="bloquearEtiqueta"></strong>
+                </p>
+                <form method="POST" action="{{ route('psicologo.disponibilidad.excepciones.store') }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="fecha" value="{{ $fecha }}">
+                    <input type="hidden" name="hora_inicio" x-model="bloquearHora">
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Motivo del Bloqueo
+                            *</label>
+                        <input type="text" name="motivo" required maxlength="150"
+                            placeholder="Ej. Reunión académica / Taller externo"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-red-700">
+                    </div>
+
+                    <div class="flex justify-end gap-2">
+                        <button type="button" @click="modalBloquear = false"
+                            class="px-4 py-2 text-xs font-semibold text-slate-600">Cancelar</button>
+                        <button type="submit"
+                            class="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-semibold rounded-xl">Confirmar
+                            Bloqueo</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- MODAL: Confirmar Cita -->
         <div x-show="modalConfirmar" x-cloak
             class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
@@ -344,11 +491,15 @@
         function agendaPsicologo() {
             return {
                 modalAgendar: false,
+                modalBloquear: false,
                 modalConfirmar: false,
                 modalCancelar: false,
                 citaIdActiva: null,
                 confirmarModalidad: 'presencial',
                 confirmarEnlace: '',
+
+                bloquearHora: '',
+                bloquearEtiqueta: '',
 
                 psicologoId: {{ $psicologo->id }},
                 agendarFecha: '{{ $fecha }}',
@@ -357,9 +508,16 @@
                 agendarBloques: @json($disponibilidadFecha['bloques']),
                 agendarMensaje: @json($disponibilidadFecha['disponible_dia'] ? '' : $disponibilidadFecha['mensaje']),
 
-                abrirModalAgendar() {
+                abrirModalAgendar(horaPreseleccionada = '') {
+                    this.agendarFecha = '{{ $fecha }}';
                     this.modalAgendar = true;
-                    this.cargarBloques();
+                    this.cargarBloques(horaPreseleccionada);
+                },
+
+                abrirModalBloquear(hora, etiqueta) {
+                    this.bloquearHora = hora;
+                    this.bloquearEtiqueta = etiqueta;
+                    this.modalBloquear = true;
                 },
 
                 abrirModalConfirmar(id, modalidad, enlace) {
@@ -374,13 +532,16 @@
                     this.modalCancelar = true;
                 },
 
-                async cargarBloques() {
+                async cargarBloques(horaPreseleccionada = '') {
                     if (!this.agendarFecha) return;
                     this.agendarHora = '';
                     const res = await fetch(`{{ route('citas.bloques') }}?psicologo_id=${this.psicologoId}&fecha=${this.agendarFecha}`);
                     const data = await res.json();
                     this.agendarBloques = data.bloques ?? [];
                     this.agendarMensaje = data.disponible_dia ? '' : (data.mensaje ?? '');
+                    if (horaPreseleccionada) {
+                        this.agendarHora = horaPreseleccionada;
+                    }
                 }
             }
         }

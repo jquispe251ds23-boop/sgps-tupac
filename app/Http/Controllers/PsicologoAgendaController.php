@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditoriaEvento;
 use App\Models\Cita;
+use App\Models\Disponibilidad;
+use App\Models\ExcepcionAgenda;
 use App\Models\NotificacionSistema;
 use App\Models\Paciente;
 use App\Services\CitaService;
+use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +31,8 @@ class PsicologoAgendaController extends Controller
         }
 
         $fecha = $request->input('fecha', today()->toDateString());
+        $fechaCarbon = Carbon::parse($fecha)->startOfDay();
+        $diaSemana = $fechaCarbon->dayOfWeekIso; // 1=Lunes ... 7=Domingo
 
         $citas = Cita::with('paciente')
             ->where('psicologo_id', $psicologo->id)
@@ -35,7 +40,73 @@ class PsicologoAgendaController extends Controller
             ->orderBy('hora_inicio')
             ->get();
 
-        $citasActivasCount = $citas->whereNotIn('estado', ['cancelada', 'reprogramada'])->count();
+        $citasActivas = $citas->whereNotIn('estado', ['cancelada', 'reprogramada']);
+        $citasHistoricas = $citas->whereIn('estado', ['cancelada', 'reprogramada']);
+        $citasActivasPorHora = $citasActivas->keyBy(fn($c) => substr((string) $c->hora_inicio, 0, 8));
+        $citasActivasCount = $citasActivas->count();
+
+        // Excepciones puntuales de la fecha seleccionada
+        $excepcionDiaCompleto = ExcepcionAgenda::where('psicologo_id', $psicologo->id)
+            ->whereDate('fecha', $fecha)
+            ->whereNull('hora_inicio')
+            ->first();
+
+        $excepcionesPorHora = ExcepcionAgenda::where('psicologo_id', $psicologo->id)
+            ->whereDate('fecha', $fecha)
+            ->whereNotNull('hora_inicio')
+            ->get()
+            ->keyBy(fn($e) => substr((string) $e->hora_inicio, 0, 8));
+
+        // Bloques configurados para ese día de la semana (1..5)
+        $disponibilidades = $diaSemana <= 5
+            ? Disponibilidad::where('psicologo_id', $psicologo->id)
+                ->where('dia_semana', $diaSemana)
+                ->where('activo', true)
+                ->orderBy('hora_inicio')
+                ->get()
+            : collect();
+
+        $esFechaPasada = $fechaCarbon->lt(today());
+        $esHoy = $fechaCarbon->isSameDay(today());
+        $horaActual = now()->format('H:i:s');
+
+        $bloquesDelDia = [];
+        $horasEnParrilla = [];
+
+        foreach ($disponibilidades as $disp) {
+            $inicio = substr((string) $disp->hora_inicio, 0, 8);
+            $fin = substr((string) $disp->hora_fin, 0, 8);
+            $horasEnParrilla[] = $inicio;
+
+            $cita = $citasActivasPorHora->get($inicio);
+            $excepcion = $excepcionesPorHora->get($inicio);
+            $horaPasada = $esFechaPasada || ($esHoy && $inicio <= $horaActual);
+
+            $estadoBloque = 'libre';
+            if ($cita) {
+                $estadoBloque = 'ocupado';
+            } elseif ($excepcionDiaCompleto || $excepcion) {
+                $estadoBloque = 'bloqueado';
+            } elseif ($horaPasada) {
+                $estadoBloque = 'pasado';
+            } elseif ($citasActivasCount >= 6) {
+                $estadoBloque = 'tope_alcanzado';
+            }
+
+            $bloquesDelDia[] = [
+                'hora_inicio' => $inicio,
+                'hora_fin' => $fin,
+                'etiqueta' => substr($inicio, 0, 5) . ' - ' . substr($fin, 0, 5),
+                'estado_bloque' => $estadoBloque,
+                'cita' => $cita,
+                'excepcion' => $excepcion ?? $excepcionDiaCompleto,
+            ];
+        }
+
+        // Si hubiese alguna cita activa en un bloque deshabilitado después, igual la mostramos
+        $citasFueraDePlantilla = $citasActivas->filter(
+            fn($c) => !in_array(substr((string) $c->hora_inicio, 0, 8), $horasEnParrilla, true)
+        );
 
         $pacientes = Paciente::orderBy('apellidos')
             ->orderBy('nombres')
@@ -55,8 +126,13 @@ class PsicologoAgendaController extends Controller
         return view('psicologo.agenda.index', compact(
             'psicologo',
             'fecha',
-            'citas',
+            'fechaCarbon',
+            'bloquesDelDia',
+            'citasFueraDePlantilla',
+            'citasHistoricas',
             'citasActivasCount',
+            'excepcionDiaCompleto',
+            'esFechaPasada',
             'pacientes',
             'disponibilidadFecha',
             'notificaciones',
@@ -100,7 +176,6 @@ class PsicologoAgendaController extends Controller
                 $datos['enlace_virtual'] ?? null
             );
 
-            // Si el paciente tiene cuenta web, también le dejamos alerta visual en su panel
             if ($paciente->user_id) {
                 NotificacionSistema::create([
                     'user_id' => $paciente->user_id,

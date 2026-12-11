@@ -47,6 +47,7 @@ Plataforma web monolítica en Laravel 13 para la gestión de citas, padrón inst
 - **Psicólogo (Admin):** `psicologia@istta.edu.pe` / `password123` (Lic. David Tisoc)
 - **Estudiante:** `72459102@istta.edu.pe` / `password123`
 - **Docente:** `23948120@istta.edu.pe` / `password123`
+- **Estudiante:** `lapazacondori251ds10@istta.edu.pe` / `luis1234`
 
 ## Enlace de Repositorio GitHub
 - https://github.com/jquispe251ds23-boop/sgps-tupac
