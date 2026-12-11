@@ -76,8 +76,14 @@
                                 class="px-3 py-2 rounded-lg {{ request()->routeIs('panel.usuario') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
                                 Mi Panel
                             </a>
-                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Agendar Cita</a>
-                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Mis Citas</a>
+                            <a href="{{ route('citas.reservar') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('citas.reservar') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Agendar Cita
+                            </a>
+                            <a href="{{ route('citas.mias') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('citas.mias') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Mis Citas
+                            </a>
                             <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportar Caso</a>
                         @endif
 
@@ -139,8 +145,10 @@
                 @else
                     <a href="{{ route('panel.usuario') }}" class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Mi
                         Panel</a>
-                    <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Agendar Cita</a>
-                    <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Mis Citas</a>
+                    <a href="{{ route('citas.reservar') }}"
+                        class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Agendar Cita</a>
+                    <a href="{{ route('citas.mias') }}" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Mis
+                        Citas</a>
                 @endif
                 <form method="POST" action="{{ route('logout') }}" class="pt-2">
                     @csrf

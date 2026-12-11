@@ -30,22 +30,38 @@
             @endif
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-                <h2 class="font-bold text-slate-900">Agendar una Cita Psicológica</h2>
-                <p class="text-sm text-slate-600 mt-1">Consulta los bloques disponibles de 40 minutos entre 08:00 a.m. y
-                    2:30 p.m. (Modalidad presencial o virtual).</p>
-                <span class="inline-block mt-3 text-xs font-semibold text-slate-400">Módulo en construcción (Siguiente
-                    fase)</span>
+        @if($proximaCita)
+            <div
+                class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase text-emerald-700">Tu Próxima Cita</p>
+                    <p class="text-base font-bold text-slate-900 mt-0.5">
+                        {{ $proximaCita->fecha->format('d/m/Y') }} · {{ substr($proximaCita->hora_inicio, 0, 5) }} -
+                        {{ substr($proximaCita->hora_fin, 0, 5) }} ({{ ucfirst($proximaCita->modalidad) }})
+                    </p>
+                    <p class="text-xs text-slate-600">Estado: {{ ucfirst($proximaCita->estado) }}</p>
+                </div>
+                <a href="{{ route('citas.mias') }}"
+                    class="bg-white border border-emerald-300 text-emerald-800 text-xs font-semibold px-4 py-2 rounded-xl hover:bg-emerald-100 transition text-center">
+                    Gestionar Mis Citas
+                </a>
             </div>
+        @endif
 
-            <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-                <h2 class="font-bold text-slate-900">Reportar o Derivar un Caso</h2>
-                <p class="text-sm text-slate-600 mt-1">Si conoces a un compañero o estudiante que necesita apoyo
-                    psicopedagógico, podrás reportarlo de forma confidencial.</p>
-                <span class="inline-block mt-3 text-xs font-semibold text-slate-400">Módulo en construcción (Siguiente
-                    fase)</span>
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <a href="{{ route('citas.reservar') }}"
+                class="block bg-white rounded-xl border border-slate-200 hover:border-red-500 p-6 shadow-sm transition">
+                <h2 class="font-bold text-slate-900">Agendar una Cita Psicológica →</h2>
+                <p class="text-sm text-slate-600 mt-1">Consulta los bloques disponibles de 40 minutos entre 08:00 a.m. y
+                    2:30 p.m. (Presencial o Virtual).</p>
+            </a>
+
+            <a href="{{ route('citas.mias') }}"
+                class="block bg-white rounded-xl border border-slate-200 hover:border-red-500 p-6 shadow-sm transition">
+                <h2 class="font-bold text-slate-900">Ver o Reprogramar Mis Citas →</h2>
+                <p class="text-sm text-slate-600 mt-1">Revisa el estado de tus reservas, cancela o cambia tu horario en
+                    tiempo real.</p>
+            </a>
         </div>
     </div>
 @endsection

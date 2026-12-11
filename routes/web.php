@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PadronController;
+use App\Http\Controllers\UsuarioCitaController;
 use App\Models\Cita;
 use App\Models\Paciente;
 use App\Models\PadronInstitucional;
@@ -37,16 +38,13 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
         ]);
     })->name('panel');
 
-    // Módulo Padrón CSV
     Route::get('/padron', [PadronController::class, 'index'])->name('padron.index');
     Route::post('/padron/importar', [PadronController::class, 'importarCsv'])->name('padron.importar');
     Route::get('/padron/plantilla', [PadronController::class, 'descargarPlantilla'])->name('padron.plantilla');
     Route::get('/padron/buscar-dni/{dni}', [PadronController::class, 'buscarPorDni'])->name('padron.buscar_dni');
 
-    // Módulo Pacientes CRUD
     Route::resource('pacientes', PacienteController::class)->except(['show']);
 
-    // Módulo Disponibilidad Horaria y Excepciones
     Route::get('/disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
     Route::post('/disponibilidad', [DisponibilidadController::class, 'actualizar'])->name('disponibilidad.actualizar');
     Route::post('/disponibilidad/excepciones', [DisponibilidadController::class, 'guardarExcepcion'])->name('disponibilidad.excepciones.store');
@@ -55,8 +53,24 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
 
 Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {
     Route::get('/mi-panel', function () {
-        return view('usuario.panel', [
-            'paciente' => auth()->user()->paciente,
-        ]);
+        $paciente = auth()->user()->paciente;
+        $proximaCita = $paciente
+            ? Cita::where('paciente_id', $paciente->id)
+                ->whereDate('fecha', '>=', today())
+                ->whereIn('estado', ['reservada', 'confirmada'])
+                ->orderBy('fecha')
+                ->orderBy('hora_inicio')
+                ->first()
+            : null;
+
+        return view('usuario.panel', compact('paciente', 'proximaCita'));
     })->name('panel.usuario');
+
+    Route::get('/citas/reservar', [UsuarioCitaController::class, 'reservar'])->name('citas.reservar');
+    Route::get('/citas/bloques-disponibles', [UsuarioCitaController::class, 'bloquesDisponibles'])->name('citas.bloques');
+    Route::post('/citas/reservar', [UsuarioCitaController::class, 'store'])->name('citas.store');
+
+    Route::get('/mis-citas', [UsuarioCitaController::class, 'index'])->name('citas.mias');
+    Route::put('/mis-citas/{cita}/cancelar', [UsuarioCitaController::class, 'cancelar'])->name('citas.cancelar');
+    Route::put('/mis-citas/{cita}/reprogramar', [UsuarioCitaController::class, 'reprogramar'])->name('citas.reprogramar');
 });
