@@ -24,3 +24,29 @@ Plataforma web monolítica en Laravel para la gestión de citas, padrón institu
 
 Autor: Juan Carlos Quispe Cusihuaman
        Luis Ruben Apaza Condori
+
+
+# Sistema de Gestión Psicológica (SGPS) – IESTP "Túpac Amaru"
+
+Plataforma web monolítica en Laravel 13 para la gestión de citas, padrón institucional (CSV), seguimiento clínico confidencial (AES-256), actividades grupales, derivación de casos y reportes PDF/CSV para el Área de Psicología y Tutoría del I.E.S.T.P. "Túpac Amaru" – Cusco.
+
+## Requisitos
+- PHP 8.3 o superior con extensiones `pdo_pgsql` y `pgsql`
+- Composer 2 y PostgreSQL
+
+## Instalación Local (Laragon)
+1. Descomprimir el proyecto en `C:\laragon\www\sgps_tupac` y entrar a la carpeta.
+2. Si no incluye `vendor/`, ejecutar: `composer install`
+3. Copiar configuración: `copy .env.example .env` (completar `DB_PASSWORD` de PostgreSQL)
+4. Generar clave de cifrado: `php artisan key:generate`
+5. Crear la base de datos `sgps_tupac` en PostgreSQL
+6. Ejecutar migraciones y datos iniciales: `php artisan migrate --seed`
+7. Levantar servidor: `php artisan serve`
+
+## Credenciales de Prueba (Seeder Inicial)
+- **Psicólogo (Admin):** `psicologia@istta.edu.pe` / `password123` (Lic. David Tisoc)
+- **Estudiante:** `72459102@istta.edu.pe` / `password123`
+- **Docente:** `23948120@istta.edu.pe` / `password123`
+
+## Enlace de Repositorio GitHub
+- https://github.com/jquispe251ds23-boop/sgps-tupac

@@ -21,7 +21,7 @@ class SgpsInicialSeeder extends Seeder
         $userPsicologo = User::firstOrCreate(
             ['email' => 'psicologia@istta.edu.pe'],
             [
-                'name' => 'Lic. María Elena González Quispe',
+                'name' => 'Lic. David Tisoc',
                 'password' => Hash::make('password123'),
                 'rol' => 'psicologo',
                 'activo' => true,
@@ -32,8 +32,8 @@ class SgpsInicialSeeder extends Seeder
             ['user_id' => $userPsicologo->id],
             [
                 'dni' => '41234567',
-                'nombres' => 'María Elena',
-                'apellidos' => 'González Quispe',
+                'nombres' => 'David',
+                'apellidos' => 'Tisoc',
                 'numero_colegiatura' => 'C.Ps.P. 24891',
                 'especialidad' => 'Psicología Educativa y Tutoría',
                 'celular' => '984112233',
@@ -70,7 +70,7 @@ class SgpsInicialSeeder extends Seeder
             }
         }
 
-        // 3. Padrón Institucional de prueba (para autocompletar por DNI)
+        // 3. Padrón Institucional de prueba
         $padron = [
             [
                 'dni' => '72459102',
@@ -202,7 +202,7 @@ class SgpsInicialSeeder extends Seeder
             'accion' => 'SEED_INICIAL_EJECUTADO',
             'entidad' => 'Sistema',
             'entidad_id' => null,
-            'detalle' => 'Carga inicial de psicólogo, disponibilidad base, padrón y expediente de prueba.',
+            'detalle' => 'Carga inicial de psicólogo (Lic. David Tisoc), disponibilidad base, padrón y expediente de prueba.',
             'ip_address' => '127.0.0.1',
         ]);
     }
