@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DisponibilidadController;
+use App\Http\Controllers\FichaClinicaController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PadronController;
 use App\Http\Controllers\PsicologoAgendaController;
@@ -29,11 +30,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-
-    // Endpoint compartido de bloques disponibles (usado por Estudiante, Docente y Psicólogo)
     Route::get('/citas/bloques-disponibles', [UsuarioCitaController::class, 'bloquesDisponibles'])->name('citas.bloques');
 
-    // Marcar alertas internas como leídas
     Route::post('/notificaciones/marcar-leidas', function (Request $request) {
         NotificacionSistema::where('user_id', $request->user()->id)
             ->where('leida', false)
@@ -65,12 +63,17 @@ Route::middleware(['auth', 'rol:psicologo'])->prefix('psicologo')->name('psicolo
     Route::post('/disponibilidad/excepciones', [DisponibilidadController::class, 'guardarExcepcion'])->name('disponibilidad.excepciones.store');
     Route::delete('/disponibilidad/excepciones/{excepcion}', [DisponibilidadController::class, 'eliminarExcepcion'])->name('disponibilidad.excepciones.destroy');
 
-    // Agenda del Día del Psicólogo
     Route::get('/agenda', [PsicologoAgendaController::class, 'index'])->name('agenda.index');
     Route::post('/agenda', [PsicologoAgendaController::class, 'store'])->name('agenda.store');
     Route::put('/agenda/{cita}/confirmar', [PsicologoAgendaController::class, 'confirmar'])->name('agenda.confirmar');
     Route::put('/agenda/{cita}/no-show', [PsicologoAgendaController::class, 'marcarNoShow'])->name('agenda.noshow');
     Route::put('/agenda/{cita}/cancelar', [PsicologoAgendaController::class, 'cancelar'])->name('agenda.cancelar');
+
+    // Módulo Fichas Clínicas y Sesiones Cifradas AES-256
+    Route::get('/fichas/{paciente}', [FichaClinicaController::class, 'show'])->name('fichas.show');
+    Route::put('/fichas/{paciente}', [FichaClinicaController::class, 'actualizarFicha'])->name('fichas.update');
+    Route::post('/fichas/{paciente}/sesiones', [FichaClinicaController::class, 'guardarSesion'])->name('fichas.sesion.store');
+    Route::delete('/sesiones/{sesion}', [FichaClinicaController::class, 'eliminarSesion'])->name('fichas.sesion.destroy');
 });
 
 Route::middleware(['auth', 'rol:estudiante,docente'])->group(function () {

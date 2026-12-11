@@ -154,11 +154,17 @@
                                 @endif
 
                                 @if($cita->estado === 'confirmada')
-                                    <span
-                                        class="inline-block bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg"
-                                        title="Disponible en el siguiente módulo">
-                                        Lista para Atención
-                                    </span>
+                                    <a href="{{ route('psicologo.fichas.show', ['paciente' => $cita->paciente_id, 'cita_id' => $cita->id]) }}"
+                                        class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                                        Atender (Ficha)
+                                    </a>
+                                @endif
+
+                                @if($cita->estado === 'atendida')
+                                    <a href="{{ route('psicologo.fichas.show', $cita->paciente_id) }}"
+                                        class="inline-block bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                                        Ver Ficha
+                                    </a>
                                 @endif
 
                                 @if(in_array($cita->estado, ['reservada', 'confirmada'], true))

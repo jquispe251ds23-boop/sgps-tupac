@@ -83,7 +83,11 @@
                                 @endif
                             </td>
                             <td class="px-5 py-3 text-center font-semibold text-slate-700">{{ $p->citas_count }}</td>
-                            <td class="px-5 py-3 text-right space-x-2 whitespace-nowrap">
+                            <td class="px-5 py-3 text-right space-x-1 whitespace-nowrap">
+                                <a href="{{ route('psicologo.fichas.show', $p) }}"
+                                    class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+                                    Ficha
+                                </a>
                                 <a href="{{ route('psicologo.pacientes.edit', $p) }}"
                                     class="inline-block bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3 py-1.5 rounded-lg">
                                     Editar
