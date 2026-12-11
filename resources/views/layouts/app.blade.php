@@ -1,28 +1,31 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('titulo', 'Inicio') · {{ config('app.name') }}</title>
 
-    <!-- Tailwind CSS y Alpine.js por CDN (sin compilación Vite requerida) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     <style>
-        [x-cloak] { display: none !important; }
+        [x-cloak] {
+            display: none !important;
+        }
     </style>
 </head>
+
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased">
 
-    <!-- Barra de Navegación Responsive -->
     <header x-data="{ menuAbierto: false }" class="bg-red-800 text-white shadow-md sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <!-- Logo / Nombre -->
                 <a href="{{ route('inicio') }}" class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-lg bg-white text-red-800 font-extrabold flex items-center justify-center text-sm shadow">
+                    <div
+                        class="w-9 h-9 rounded-lg bg-white text-red-800 font-extrabold flex items-center justify-center text-sm shadow">
                         PSI
                     </div>
                     <div class="leading-tight">
@@ -33,58 +36,141 @@
 
                 <!-- Menú Escritorio -->
                 <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
-                    <a href="{{ route('inicio') }}"
-                       class="px-3 py-2 rounded-lg {{ request()->routeIs('inicio') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
-                        Inicio
-                    </a>
-                    <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">
-                        Agendar Cita
-                    </a>
-                    <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">
-                        Mis Citas
-                    </a>
-                    <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">
-                        Reportar Caso
-                    </a>
-                    <a href="#" class="ml-2 px-3.5 py-2 rounded-lg bg-white text-red-800 font-semibold hover:bg-red-50 transition">
-                        Iniciar Sesión
-                    </a>
+                    @guest
+                        <a href="{{ route('inicio') }}"
+                            class="px-3 py-2 rounded-lg {{ request()->routeIs('inicio') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                            Inicio
+                        </a>
+                        <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">
+                            Reportar Caso
+                        </a>
+                        <a href="{{ route('registro') }}"
+                            class="px-3 py-2 rounded-lg {{ request()->routeIs('registro') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                            Registrarse
+                        </a>
+                        <a href="{{ route('login') }}"
+                            class="ml-2 px-3.5 py-2 rounded-lg bg-white text-red-800 font-semibold hover:bg-red-50 transition">
+                            Iniciar Sesión
+                        </a>
+                    @endguest
+
+                    @auth
+                        @if(auth()->user()->esPsicologo())
+                            <a href="{{ route('psicologo.panel') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('psicologo.panel') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Panel Psicólogo
+                            </a>
+                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Agenda</a>
+                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Padrón y
+                                Pacientes</a>
+                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Casos</a>
+                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportes</a>
+                        @else
+                            <a href="{{ route('panel.usuario') }}"
+                                class="px-3 py-2 rounded-lg {{ request()->routeIs('panel.usuario') ? 'bg-red-900 text-white' : 'text-red-100 hover:bg-red-700' }} transition">
+                                Mi Panel
+                            </a>
+                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Agendar Cita</a>
+                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Mis Citas</a>
+                            <a href="#" class="px-3 py-2 rounded-lg text-red-100 hover:bg-red-700 transition">Reportar Caso</a>
+                        @endif
+
+                        <div class="ml-3 pl-3 border-l border-red-700 flex items-center gap-3">
+                            <span class="text-xs text-red-100">
+                                {{ auth()->user()->name }}
+                                <span
+                                    class="uppercase bg-red-950/60 px-1.5 py-0.5 rounded text-[10px] ml-1">{{ auth()->user()->rol }}</span>
+                            </span>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit"
+                                    class="px-3 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-950 text-white text-xs font-semibold transition">
+                                    Salir
+                                </button>
+                            </form>
+                        </div>
+                    @endauth
                 </nav>
 
                 <!-- Botón Hamburguesa Móvil -->
                 <button @click="menuAbierto = !menuAbierto" type="button"
-                        class="md:hidden p-2 rounded-lg text-red-100 hover:bg-red-700 focus:outline-none"
-                        aria-label="Abrir menú">
+                    class="md:hidden p-2 rounded-lg text-red-100 hover:bg-red-700 focus:outline-none"
+                    aria-label="Abrir menú">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path x-show="!menuAbierto" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                        <path x-show="menuAbierto" x-cloak stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        <path x-show="!menuAbierto" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 12h16M4 18h16" />
+                        <path x-show="menuAbierto" x-cloak stroke-linecap="round" stroke-linejoin="round"
+                            stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
         </div>
 
-        <!-- Menú Desplegable Móvil -->
-        <nav x-show="menuAbierto" x-cloak x-transition class="md:hidden bg-red-900 border-t border-red-700 px-4 py-3 space-y-1 text-sm">
-            <a href="{{ route('inicio') }}" class="block px-3 py-2 rounded-lg text-white bg-red-950/50 font-medium">Inicio</a>
-            <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Agendar Cita</a>
-            <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Mis Citas</a>
-            <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Reportar Caso</a>
-            <a href="#" class="block px-3 py-2 mt-2 rounded-lg bg-white text-red-800 text-center font-semibold">Iniciar Sesión</a>
+        <!-- Menú Móvil -->
+        <nav x-show="menuAbierto" x-cloak x-transition
+            class="md:hidden bg-red-900 border-t border-red-700 px-4 py-3 space-y-1 text-sm">
+            @guest
+                <a href="{{ route('inicio') }}" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Inicio</a>
+                <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Reportar Caso</a>
+                <a href="{{ route('registro') }}"
+                    class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Registrarse</a>
+                <a href="{{ route('login') }}"
+                    class="block px-3 py-2 mt-2 rounded-lg bg-white text-red-800 text-center font-semibold">Iniciar
+                    Sesión</a>
+            @endguest
+
+            @auth
+                <div class="px-3 py-2 text-xs text-red-200 border-b border-red-800 mb-1">
+                    Conectado como <strong>{{ auth()->user()->name }}</strong> ({{ auth()->user()->rol }})
+                </div>
+                @if(auth()->user()->esPsicologo())
+                    <a href="{{ route('psicologo.panel') }}"
+                        class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Panel Psicólogo</a>
+                    <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Agenda</a>
+                    <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Padrón y Pacientes</a>
+                @else
+                    <a href="{{ route('panel.usuario') }}" class="block px-3 py-2 rounded-lg text-white hover:bg-red-800">Mi
+                        Panel</a>
+                    <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Agendar Cita</a>
+                    <a href="#" class="block px-3 py-2 rounded-lg text-red-100 hover:bg-red-800">Mis Citas</a>
+                @endif
+                <form method="POST" action="{{ route('logout') }}" class="pt-2">
+                    @csrf
+                    <button type="submit"
+                        class="w-full px-3 py-2 rounded-lg bg-red-950 text-white font-semibold text-center">
+                        Cerrar Sesión
+                    </button>
+                </form>
+            @endauth
         </nav>
     </header>
 
-    <!-- Contenido Principal -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Alertas Flash Globales -->
+        @if(session('exito'))
+            <div
+                class="mb-6 bg-emerald-50 border border-emerald-300 text-emerald-800 px-4 py-3 rounded-xl text-sm font-medium">
+                {{ session('exito') }}
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="mb-6 bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-xl text-sm font-medium">
+                {{ session('error') }}
+            </div>
+        @endif
+
         @yield('contenido')
     </main>
 
-    <!-- Pie de Página -->
     <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <p>I.E.S.T.P. "Túpac Amaru" – Cusco · Sistema de Gestión Psicológica (SGPS)</p>
             <p>Confidencialidad protegida bajo la Ley N° 29733</p>
         </div>
     </footer>
 
 </body>
+
 </html>
